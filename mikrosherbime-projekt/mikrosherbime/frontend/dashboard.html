@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Mikroshërbime Dashboard · Java + PHP</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --java:#f97316; --php:#6366f1; --bg:#0a0a0f; --surface:#13131c;
+    --card:#1a1a28; --border:#2a2a3f; --text:#e8e8f0; --muted:#6b6b8a;
+    --green:#22c55e; --red:#ef4444; --yellow:#eab308;
+    --mono:'Space Mono',monospace; --sans:'Syne',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh}
+
+  /* HEADER */
+  header{
+    border-bottom:1px solid var(--border);
+    padding:1.2rem 2rem;
+    display:flex;align-items:center;gap:1.5rem;
+    background:linear-gradient(90deg,rgba(249,115,22,.07),rgba(99,102,241,.07));
+  }
+  header h1{font-size:1.45rem;font-weight:800;letter-spacing:-.02em}
+  .j{color:var(--java)} .p{color:var(--php)}
+  .subtitle{font-size:.72rem;color:var(--muted);margin-top:.2rem;font-family:var(--mono)}
+  .status-bar{display:flex;gap:.8rem;margin-left:auto;flex-wrap:wrap}
+  .chip{
+    display:flex;align-items:center;gap:.5rem;
+    font-family:var(--mono);font-size:.7rem;
+    padding:.3rem .75rem;border-radius:999px;
+    border:1px solid var(--border);background:var(--surface);
+  }
+  .dot{width:7px;height:7px;border-radius:50%}
+  .dot.on{background:var(--green);box-shadow:0 0 7px var(--green)}
+  .dot.off{background:var(--red);box-shadow:0 0 7px var(--red)}
+  .dot.demo{background:var(--yellow);box-shadow:0 0 7px var(--yellow)}
+
+  /* BANNER */
+  .banner{
+    background:rgba(234,179,8,.07);border-bottom:1px solid rgba(234,179,8,.2);
+    padding:.55rem 2rem;font-family:var(--mono);font-size:.71rem;color:var(--yellow);
+    display:flex;gap:.6rem;align-items:center;
+  }
+
+  /* TABS */
+  .tabs{display:flex;border-bottom:1px solid var(--border);padding:0 2rem}
+  .tab{
+    padding:.85rem 1.5rem;cursor:pointer;font-weight:700;font-size:.75rem;
+    border-bottom:3px solid transparent;color:var(--muted);transition:.2s;
+    letter-spacing:.06em;text-transform:uppercase;
+  }
+  .tab.ak.jt{border-color:var(--java);color:var(--java)}
+  .tab.ak.pt{border-color:var(--php);color:var(--php)}
+  .tab.ak.st{border-color:var(--text);color:var(--text)}
+  .tab:hover{color:var(--text)}
+
+  /* PANELS */
+  .panel{display:none;padding:2rem}
+  .panel.aktiv{display:block}
+
+  /* FORMS */
+  .kard{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.5rem;margin-bottom:2rem}
+  .kard h3{font-size:.9rem;font-weight:700;margin-bottom:1.2rem;padding-bottom:.75rem;border-bottom:1px solid var(--border)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.9rem;margin-bottom:.9rem}
+  label{display:block;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:.3rem}
+  input,select,textarea{
+    width:100%;background:var(--surface);border:1px solid var(--border);
+    border-radius:8px;padding:.55rem .85rem;color:var(--text);
+    font-family:var(--mono);font-size:.8rem;outline:none;transition:.15s;
+  }
+  input:focus,select:focus{border-color:var(--java)}
+  select option{background:var(--surface)}
+
+  /* BUTTONS */
+  .btn{
+    display:inline-flex;align-items:center;gap:.4rem;
+    padding:.5rem 1.1rem;border-radius:8px;font-family:var(--sans);
+    font-weight:700;font-size:.76rem;cursor:pointer;border:none;
+    transition:.15s;letter-spacing:.04em;text-transform:uppercase;
+  }
+  .bj{background:var(--java);color:#fff}.bj:hover{background:#ea6c0a}
+  .bp{background:var(--php);color:#fff}.bp:hover{background:#5254d0}
+  .bo{background:transparent;color:var(--muted);border:1px solid var(--border)}.bo:hover{color:var(--text);border-color:var(--muted)}
+  .bd{background:transparent;color:var(--red);border:1px solid var(--red);font-size:.68rem;padding:.28rem .55rem}.bd:hover{background:var(--red);color:#fff}
+  .bsm{padding:.28rem .65rem;font-size:.68rem}
+
+  /* TABLE */
+  .tw{overflow-x:auto;border-radius:12px;border:1px solid var(--border)}
+  table{width:100%;border-collapse:collapse}
+  th{background:var(--surface);font-family:var(--mono);font-size:.67rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;padding:.75rem 1rem;text-align:left;color:var(--muted);border-bottom:1px solid var(--border)}
+  td{padding:.7rem 1rem;border-bottom:1px solid rgba(42,42,63,.5);font-size:.84rem;vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:rgba(255,255,255,.018)}
+
+  /* BADGES */
+  .badge{display:inline-block;padding:.18rem .6rem;border-radius:999px;font-size:.67rem;font-weight:700;font-family:var(--mono)}
+  .bj2{background:rgba(249,115,22,.18);color:var(--java)}
+  .bp2{background:rgba(99,102,241,.18);color:var(--php)}
+  .bg2{background:rgba(34,197,94,.12);color:var(--green)}
+  .br2{background:rgba(239,68,68,.12);color:var(--red)}
+  .by2{background:rgba(234,179,8,.12);color:var(--yellow)}
+  .bb2{background:rgba(59,130,246,.12);color:#60a5fa}
+  .bv2{background:rgba(168,85,247,.12);color:#c084fc}
+
+  .cmimi{font-family:var(--mono);color:var(--java)}
+  .totali{font-family:var(--mono);color:var(--php)}
+
+  /* STATUS */
+  .st-PRITUR{background:rgba(234,179,8,.12);color:var(--yellow);font-family:var(--mono);font-size:.67rem;padding:.18rem .6rem;border-radius:999px;font-weight:700}
+  .st-DUKE_U_PROCESUAR{background:rgba(59,130,246,.12);color:#60a5fa;font-family:var(--mono);font-size:.67rem;padding:.18rem .6rem;border-radius:999px;font-weight:700}
+  .st-DERGUAR{background:rgba(168,85,247,.12);color:#c084fc;font-family:var(--mono);font-size:.67rem;padding:.18rem .6rem;border-radius:999px;font-weight:700}
+  .st-PERFUNDUAR{background:rgba(34,197,94,.12);color:var(--green);font-family:var(--mono);font-size:.67rem;padding:.18rem .6rem;border-radius:999px;font-weight:700}
+  .st-ANULUAR{background:rgba(239,68,68,.12);color:var(--red);font-family:var(--mono);font-size:.67rem;padding:.18rem .6rem;border-radius:999px;font-weight:700}
+
+  /* STATS */
+  .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:1rem;margin-bottom:2rem}
+  .skard{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.1rem}
+  .svlera{font-family:var(--mono);font-size:1.7rem;font-weight:700;margin:.25rem 0}
+  .setik{font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+
+  /* HEADER ROW */
+  .hrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.4rem;flex-wrap:wrap;gap:.8rem}
+  .htitle{font-size:1.1rem;font-weight:700}
+
+  /* NOTIFICATIONS */
+  .nj{padding:.75rem 1.1rem;border-radius:10px;font-family:var(--mono);font-size:.78rem;margin-bottom:1rem;display:none}
+  .nj.s{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.25);color:var(--green)}
+  .nj.g{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:var(--red)}
+
+  /* ARTIKUJT */
+  .art-row{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:.55rem;align-items:end;margin-bottom:.55rem}
+
+  /* MODAL */
+  .msfond{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(5px)}
+  .msfond.open{display:flex}
+  .modal{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:2rem;max-width:440px;width:90%;max-height:90vh;overflow-y:auto}
+  .modal h3{font-size:1.05rem;font-weight:800;margin-bottom:1.4rem}
+  .mfooter{display:flex;gap:.8rem;justify-content:flex-end;margin-top:1.4rem}
+
+  /* LOADING */
+  .load{text-align:center;padding:3rem;color:var(--muted);font-family:var(--mono);font-size:.82rem}
+  .spin{display:inline-block;width:22px;height:22px;border:2px solid var(--border);border-top-color:var(--java);border-radius:50%;animation:rot .7s linear infinite;margin-bottom:.6rem}
+  @keyframes rot{to{transform:rotate(360deg)}}
+  .spin.php{border-top-color:var(--php)}
+
+  /* SOLID PANEL */
+  .solid-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem;margin-top:1rem}
+  .solid-kard{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.1rem}
+  .solid-akr{font-family:var(--mono);font-size:1.15rem;font-weight:700;margin-bottom:.3rem}
+  .solid-em{font-weight:700;font-size:.85rem;margin-bottom:.4rem}
+  .solid-ps{font-size:.77rem;color:var(--muted);line-height:1.55}
+  .solid-code{background:#000;border:1px solid var(--border);border-radius:8px;padding:.9rem;font-family:var(--mono);font-size:.74rem;line-height:1.85;overflow-x:auto;margin-top:.9rem}
+  .sc-g{color:var(--green)} .sc-m{color:var(--muted)} .sc-j{color:var(--java)} .sc-p{color:var(--php)} .sc-w{color:#e2e8f0}
+
+  /* ARCH DIAGRAM */
+  .arch{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.5rem;margin-bottom:1.5rem}
+  .arch h3{font-size:.9rem;font-weight:700;margin-bottom:1rem}
+
+  /* FLOW */
+  .flow{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding:1rem;background:var(--surface);border-radius:10px;font-family:var(--mono);font-size:.72rem}
+  .fbox{padding:.5rem .9rem;border-radius:8px;font-weight:700;text-align:center;min-width:90px}
+  .fj{background:rgba(249,115,22,.18);color:var(--java);border:1px solid rgba(249,115,22,.3)}
+  .fp{background:rgba(99,102,241,.18);color:var(--php);border:1px solid rgba(99,102,241,.3)}
+  .ff{background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.25)}
+  .farr{color:var(--muted);font-size:1.1rem}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>⚡ Mikro<span class="j">Java</span> × Mikro<span class="p">PHP by Fabricio Laro</span></h1>
+    <div class="subtitle">Arkitekturë Mikroshërbimesh · OCP · SRP · DIP · LSP · ISP</div>
+  </div>
+  <div class="status-bar">
+    <div class="chip">
+      <span class="dot demo" id="dj"></span>
+      <span class="j">Java :8080</span>
+      <span id="tj" style="color:var(--muted)">—</span>
+    </div>
+    <div class="chip">
+      <span class="dot demo" id="dp"></span>
+      <span class="p">PHP :8081</span>
+      <span id="tp" style="color:var(--muted)">—</span>
+    </div>
+  </div>
+</header>
+
+<div class="banner">
+  ⚠ Mënyra DEMO — të dhënat ruhen në memorie (localStorage). Për prodhim: <code style="color:#fff">mvn spring-boot:run</code> + <code style="color:#fff">php -S localhost:8081</code>
+</div>
+
+<div class="tabs">
+  <div class="tab ak jt" onclick="shfaqPanel('p-pr',this)">📦 Produkte (Java)</div>
+  <div class="tab pt" onclick="shfaqPanel('p-po',this)">🛒 Porosi (PHP)</div>
+  <div class="tab st" onclick="shfaqPanel('p-so',this)">📐 SOLID + Arkitektura</div>
+</div>
+
+<!-- ═══════════════════════════════════════════ PRODUKTE ═══ -->
+<div id="p-pr" class="panel aktiv">
+  <div id="nj-pr" class="nj"></div>
+
+  <div class="kard">
+    <h3>➕ Shto Produkt të Ri <span class="badge bj2">Java POST /api/produktet</span></h3>
+    <div class="grid">
+      <div><label>Emri *</label><input id="p-em" placeholder="Laptop Dell XPS"/></div>
+      <div><label>Çmimi (€) *</label><input id="p-cm" type="number" step="0.01" placeholder="999.99"/></div>
+      <div><label>Sasia *</label><input id="p-sa" type="number" placeholder="50"/></div>
+      <div><label>Kategoria *</label>
+        <select id="p-ka">
+          <option>Elektronike</option><option>Telefone</option>
+          <option>Aksesor</option><option>Furniture</option><option>Tjera</option>
+        </select>
+      </div>
+    </div>
+    <div><label>Përshkrimi</label><input id="p-pe" placeholder="Përshkrimi i produktit..."/></div>
+    <div style="margin-top:1rem;display:flex;gap:.5rem;flex-wrap:wrap">
+      <button class="btn bj" onclick="krijoProdukt()">➕ Shto Produkt</button>
+      <button class="btn bo" onclick="ngarkoProdukte()">🔄 Rifresko</button>
+    </div>
+  </div>
+
+  <div class="hrow">
+    <div class="htitle">Lista e Produkteve <span class="badge bj2" id="np">0 produktë</span></div>
+    <div style="display:flex;align-items:center;gap:.5rem">
+      <label style="font-size:.68rem;color:var(--muted)">Filtro:</label>
+      <select id="fk" onchange="filtroP()" style="width:auto;padding:.35rem .65rem;font-size:.73rem">
+        <option value="">Të gjitha</option>
+        <option>Elektronike</option><option>Telefone</option><option>Aksesor</option><option>Furniture</option>
+      </select>
+    </div>
+  </div>
+  <div id="tp-tbl" class="tw"><div class="load"><div class="spin"></div><br>Duke ngarkuar produktet...</div></div>
+</div>
+
+<!-- ════════════════════════════════════════════ POROSI ═══ -->
+<div id="p-po" class="panel">
+  <div id="nj-po" class="nj"></div>
+
+  <div class="sgrid" id="stats">
+    <div class="skard"><div class="setik">Gjithsej</div><div class="svlera p" id="s-tot">—</div></div>
+    <div class="skard"><div class="setik">Pritur</div><div class="svlera" style="color:var(--yellow)" id="s-pr">—</div></div>
+    <div class="skard"><div class="setik">Procesuar</div><div class="svlera" style="color:#60a5fa" id="s-pc">—</div></div>
+    <div class="skard"><div class="setik">Dërguar</div><div class="svlera" style="color:#c084fc" id="s-dg">—</div></div>
+    <div class="skard"><div class="setik">Përfunduar</div><div class="svlera" style="color:var(--green)" id="s-pf">—</div></div>
+  </div>
+
+  <div class="kard">
+    <h3>➕ Krijo Porosi të Re <span class="badge bp2">PHP POST /api/porosi</span></h3>
+    <div class="grid">
+      <div><label>Emri i Klientit *</label><input id="o-em" placeholder="Arta Kelmendi"/></div>
+      <div><label>Email *</label><input id="o-ml" type="email" placeholder="arta@email.com"/></div>
+      <div><label>Adresa e Dërgimit *</label><input id="o-ad" placeholder="Rruga Myslym Shyri, Tiranë"/></div>
+    </div>
+    <div style="margin:.8rem 0 .4rem"><label>Artikujt *</label></div>
+    <div id="art-kont">
+      <div class="art-row">
+        <div><label>Emri Produktit</label><input placeholder="Laptop Dell XPS"/></div>
+        <div><label>Çmimi €</label><input type="number" placeholder="999.99" oninput="llogarit()"/></div>
+        <div><label>Sasia</label><input type="number" value="1" min="1" oninput="llogarit()"/></div>
+        <button class="btn bd" onclick="heqArt(this)">✕</button>
+      </div>
+    </div>
+    <div style="margin:.7rem 0 1rem;display:flex;justify-content:space-between;align-items:center">
+      <button class="btn bo bsm" onclick="shtoArt()">+ Artikull</button>
+      <span id="totali" style="font-family:var(--mono);color:var(--php);font-size:.88rem;font-weight:700">Total: €0.00</span>
+    </div>
+    <button class="btn bp" onclick="krijoPorosia()">🛒 Krijo Porosinë</button>
+    <button class="btn bo" style="margin-left:.5rem" onclick="ngarkoPorosite()">🔄 Rifresko</button>
+  </div>
+
+  <div class="hrow">
+    <div class="htitle">Lista e Porosive <span class="badge bp2" id="npo">0 porosi</span></div>
+    <select id="fs" onchange="filtroO()" style="width:auto;padding:.35rem .65rem;font-size:.73rem;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:6px">
+      <option value="">Të gjitha statuset</option>
+      <option>PRITUR</option><option>DUKE_U_PROCESUAR</option>
+      <option>DERGUAR</option><option>PERFUNDUAR</option><option>ANULUAR</option>
+    </select>
+  </div>
+  <div id="po-tbl" class="tw"><div class="load"><div class="spin php"></div><br>Duke ngarkuar porositë...</div></div>
+</div>
+
+<!-- ══════════════════════════════════════ SOLID PANEL ═══ -->
+<div id="p-so" class="panel">
+
+  <!-- PARIMET SOLID -->
+  <div class="arch">
+    <h3>📐 Parimet SOLID — Implementimi Konkret</h3>
+    <div class="solid-grid">
+
+      <div class="solid-kard">
+        <div class="solid-akr" style="color:var(--java)">S — SRP</div>
+        <div class="solid-em">Single Responsibility Principle</div>
+        <div class="solid-ps">Çdo klasë ka <strong>vetëm një</strong> arsye për t'u ndryshuar. Controller menaxhon HTTP, Service menaxhon biznesin, Repository menaxhon DB.</div>
+        <div class="solid-code">
+<span class="sc-m">// ✅ SRP — Java</span><br>
+<span class="sc-j">ProduktController</span>  → HTTP<br>
+<span class="sc-j">ProduktSherbimImpl</span> → Biznes<br>
+<span class="sc-j">ProduktRepository</span>  → DB<br>
+<br>
+<span class="sc-m">// ✅ SRP — PHP</span><br>
+<span class="sc-p">PorosiController</span>    → HTTP<br>
+<span class="sc-p">PorosiSherbimImpl</span>  → Biznes<br>
+<span class="sc-p">PorosiRuajtesiMemory</span>→ Ruajtja
+        </div>
+      </div>
+
+      <div class="solid-kard">
+        <div class="solid-akr" style="color:var(--php)">O — OCP</div>
+        <div class="solid-em">Open/Closed Principle</div>
+        <div class="solid-ps">Klasat janë <strong>të hapura për zgjerim</strong>, por <strong>të mbyllura për modifikim</strong>. Shtojmë funksionalitet të ri pa prishur kodin ekzistues.</div>
+        <div class="solid-code">
+<span class="sc-m">// Interface — E MBYLLUR:</span><br>
+<span class="sc-j">interface ProduktSherbim</span> { }<br>
+<br>
+<span class="sc-m">// Implementime — E HAPUR:</span><br>
+<span class="sc-j">ProduktSherbimImpl</span>     ✅<br>
+<span class="sc-g">ProduktSherbimCache</span>   <span class="sc-m">← i ri</span><br>
+<span class="sc-g">ProduktSherbimPremium</span> <span class="sc-m">← i ri</span><br>
+<br>
+<span class="sc-m">// PHP gjithashtu:</span><br>
+<span class="sc-p">interface PorosiSherbim</span>  ✅
+        </div>
+      </div>
+
+      <div class="solid-kard">
+        <div class="solid-akr" style="color:var(--java)">L — LSP</div>
+        <div class="solid-em">Liskov Substitution Principle</div>
+        <div class="solid-ps">Çdo implementim i interface-s mund të <strong>zëvendësohet</strong> me tjetrin pa prishur funksionimin e sistemit.</div>
+        <div class="solid-code">
+<span class="sc-m">// Controller nuk di cilin impl ka</span><br>
+<span class="sc-j">ProduktSherbim</span> sherbimi;<br>
+<br>
+<span class="sc-m">// Spring injekton cilindo:</span><br>
+<span class="sc-g">@Primary</span><br>
+<span class="sc-j">ProduktSherbimImpl</span>  ← aktual<br>
+<br>
+<span class="sc-m">// Ose mund te behet:</span><br>
+<span class="sc-j">ProduktSherbimCache</span> ← zevend.
+        </div>
+      </div>
+
+      <div class="solid-kard">
+        <div class="solid-akr" style="color:var(--php)">I — ISP</div>
+        <div class="solid-em">Interface Segregation Principle</div>
+        <div class="solid-ps">Interface-at janë <strong>të vogla dhe të fokusuara</strong>. Klasat nuk detyrohen të implementojnë metoda që nuk u nevojiten.</div>
+        <div class="solid-code">
+<span class="sc-m">// ✅ ISP — Interface minimale</span><br>
+<span class="sc-j">interface ProduktSherbim</span> {<br>
+  merreTeGjitha()<br>
+  merreNgaId(id)<br>
+  krijo(dto)<br>
+  perditeso(id, dto)<br>
+  fshij(id)<br>
+}<span class="sc-m"> ← vetëm esenciale</span>
+        </div>
+      </div>
+
+      <div class="solid-kard">
+        <div class="solid-akr" style="color:var(--java)">D — DIP</div>
+        <div class="solid-em">Dependency Inversion Principle</div>
+        <div class="solid-ps">Klasat e nivelit të lartë varen nga <strong>abstraksione (interface)</strong>, jo nga implementime konkrete.</div>
+        <div class="solid-code">
+<span class="sc-m">// ✅ DIP — Java</span><br>
+<span class="sc-j">@Autowired</span><br>
+<span class="sc-w">ProduktController(</span><br>
+  <span class="sc-j">ProduktSherbim</span> s<span class="sc-m"> ← iface</span><br>
+<span class="sc-w">)</span><br>
+<br>
+<span class="sc-m">// ✅ DIP — PHP</span><br>
+<span class="sc-p">__construct(</span><br>
+  <span class="sc-p">PorosiSherbim</span> $s<span class="sc-m"> ← iface</span><br>
+<span class="sc-p">)</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- FLUX ARKITEKTURA -->
+  <div class="arch">
+    <h3>🔗 Fluksi i Komunikimit — Ndërlidhja e Mikroshërbimeve</h3>
+    <div class="flow" style="margin-bottom:1rem">
+      <div class="fbox ff">🌐 Browser<br>Dashboard</div>
+      <span class="farr">⟶</span>
+      <div class="fbox fj">📦 Java :8080<br>Produkte API</div>
+      <span class="farr" style="color:var(--java)">GET/POST/PUT/DELETE</span>
+      <div class="fbox fj">H2 Database<br>in-memory</div>
+    </div>
+    <div class="flow">
+      <div class="fbox ff">🌐 Browser<br>Dashboard</div>
+      <span class="farr">⟶</span>
+      <div class="fbox fp">🛒 PHP :8081<br>Porosi API</div>
+      <span class="farr" style="color:var(--php)">GET/POST/PUT/DELETE</span>
+      <div class="fbox fp">Memory<br>Storage</div>
+    </div>
+  </div>
+
+  <!-- ENDPOINTS -->
+  <div class="arch">
+    <h3>📡 Endpoints — API Reference</h3>
+    <div class="solid-code">
+<span class="sc-m">── JAVA PRODUCT SERVICE (port 8080) ──────────────────────</span><br>
+<span class="sc-g">GET</span>    <span class="sc-j">http://localhost:8080/api/produktet</span><br>
+<span class="sc-g">GET</span>    <span class="sc-j">http://localhost:8080/api/produktet/{id}</span><br>
+<span class="sc-g">GET</span>    <span class="sc-j">http://localhost:8080/api/produktet/aktive</span><br>
+<span class="sc-g">GET</span>    <span class="sc-j">http://localhost:8080/api/produktet/kategoria/{kat}</span><br>
+<span class="sc-g">GET</span>    <span class="sc-j">http://localhost:8080/api/produktet/{id}/disponibiliteti?sasia=5</span><br>
+<span class="sc-j">POST</span>   <span class="sc-j">http://localhost:8080/api/produktet</span><br>
+<span class="sc-j">PUT</span>    <span class="sc-j">http://localhost:8080/api/produktet/{id}</span><br>
+<span class="sc-m">DELETE</span> <span class="sc-j">http://localhost:8080/api/produktet/{id}</span><br>
+<span class="sc-g">GET</span>    <span class="sc-j">http://localhost:8080/api/produktet/health</span><br>
+<br>
+<span class="sc-m">── PHP ORDER SERVICE (port 8081) ──────────────────────────</span><br>
+<span class="sc-g">GET</span>    <span class="sc-p">http://localhost:8081/api/porosi</span><br>
+<span class="sc-g">GET</span>    <span class="sc-p">http://localhost:8081/api/porosi/{id}</span><br>
+<span class="sc-g">GET</span>    <span class="sc-p">http://localhost:8081/api/porosi/statusi/PRITUR</span><br>
+<span class="sc-j">POST</span>   <span class="sc-p">http://localhost:8081/api/porosi</span><br>
+<span class="sc-j">PUT</span>    <span class="sc-p">http://localhost:8081/api/porosi/{id}</span><br>
+<span class="sc-m">DELETE</span> <span class="sc-p">http://localhost:8081/api/porosi/{id}</span><br>
+<span class="sc-g">GET</span>    <span class="sc-p">http://localhost:8081/api/porosi/health</span>
+    </div>
+  </div>
+
+  <!-- HOW TO RUN -->
+  <div class="arch">
+    <h3>🚀 Si të Xhirojmë Projektin</h3>
+    <div class="solid-code">
+<span class="sc-m"># ── HAPI 1: Java Spring Boot (port 8080) ──────────────</span><br>
+<span class="sc-g">$</span> <span class="sc-w">cd java-service</span><br>
+<span class="sc-g">$</span> <span class="sc-w">mvn spring-boot:run</span><br>
+<span class="sc-m"># ✅ Duke dëgjuar → </span><span class="sc-j">http://localhost:8080</span><br>
+<br>
+<span class="sc-m"># ── HAPI 2: PHP Service (port 8081) ───────────────────</span><br>
+<span class="sc-g">$</span> <span class="sc-w">cd php-service</span><br>
+<span class="sc-g">$</span> <span class="sc-w">php -S localhost:8081</span><br>
+<span class="sc-m"># ✅ Duke dëgjuar → </span><span class="sc-p">http://localhost:8081</span><br>
+<br>
+<span class="sc-m"># ── HAPI 3: Frontend ─────────────────────────────────</span><br>
+<span class="sc-g">$</span> <span class="sc-w">open frontend/dashboard.html</span><br>
+<span class="sc-m"># Hape direkt në browser — lidhet automatikisht me të dy</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL STATUS -->
+<div class="msfond" id="mod-st">
+  <div class="modal">
+    <h3>🔄 Ndrysho Statusin e Porosisë</h3>
+    <input type="hidden" id="mod-id"/>
+    <div style="margin-bottom:1rem">
+      <label>Statusi i Ri</label>
+      <select id="mod-val">
+        <option>PRITUR</option><option>DUKE_U_PROCESUAR</option>
+        <option>DERGUAR</option><option>PERFUNDUAR</option><option>ANULUAR</option>
+      </select>
+    </div>
+    <div class="mfooter">
+      <button class="btn bo" onclick="mbylle()">Anulo</button>
+      <button class="btn bp" onclick="ruajStatus()">Ruaj Statusin</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// KONFIGURIM — NDRYSHO KETO URL KUR SERVERAT JANE AKTIV
+// ═══════════════════════════════════════════════════════════
+const JAVA = 'http://localhost:8080';
+const PHP  = 'http://localhost:8081';
+const DEMO = true; // true = demo mode, false = servera real
+
+// ═══════════════════════════════════════════════════════════
+// STORAGE IN-MEMORY (zëvendëson serverat kur DEMO=true)
+// ═══════════════════════════════════════════════════════════
+let produktet = JSON.parse(localStorage.getItem('prod') || 'null') || [
+  {id:1,emri:'Laptop Dell XPS 15',pershkrimi:'Laptop i performances OLED',cmimi:1299.99,sasia:25,kategoria:'Elektronike',aktiv:true},
+  {id:2,emri:'iPhone 15 Pro',pershkrimi:'Smartphone Apple A17 Pro',cmimi:999.00,sasia:40,kategoria:'Telefone',aktiv:true},
+  {id:3,emri:'Samsung TV 4K 55"',pershkrimi:'Smart TV QLED HDR',cmimi:799.50,sasia:15,kategoria:'Elektronike',aktiv:true},
+  {id:4,emri:'AirPods Pro 2',pershkrimi:'Kufje me noise cancellation',cmimi:249.99,sasia:60,kategoria:'Aksesor',aktiv:true},
+  {id:5,emri:'Tastiere Mekanike Logitech',pershkrimi:'Gaming RGB mekanike',cmimi:129.99,sasia:35,kategoria:'Aksesor',aktiv:true},
+  {id:6,emri:'Karte Grafike RTX 4070',pershkrimi:'GPU 12GB VRAM',cmimi:599.99,sasia:8,kategoria:'Elektronike',aktiv:false},
+];
+let porosi = JSON.parse(localStorage.getItem('poro') || 'null') || [
+  {id:1,klienti_emri:'Arta Kelmendi',klienti_email:'arta@email.com',artikujt:[{emri:'Laptop Dell XPS 15',sasia:1,cmimi:1299.99}],totali:1299.99,statusi:'PERFUNDUAR',adresa_dergimit:'Rruga Myslym Shyri, Tiranë',krijuar_ne:'2024-11-10'},
+  {id:2,klienti_emri:'Blerim Hasani',klienti_email:'blerim@email.com',artikujt:[{emri:'iPhone 15 Pro',sasia:1,cmimi:999.00},{emri:'Tastiere Mekanike',sasia:1,cmimi:129.99}],totali:1128.99,statusi:'DUKE_U_PROCESUAR',adresa_dergimit:'Bulevardi Bajram Curri, Prishtinë',krijuar_ne:'2024-11-12'},
+  {id:3,klienti_emri:'Drita Morina',klienti_email:'drita@email.com',artikujt:[{emri:'Samsung TV 4K 55"',sasia:1,cmimi:799.50}],totali:799.50,statusi:'PRITUR',adresa_dergimit:'Rruga Nënë Tereza, Shkodër',krijuar_ne:'2024-11-15'},
+];
+let pid = 7, oid = 4;
+
+function ruajStorage(){
+  localStorage.setItem('prod', JSON.stringify(produktet));
+  localStorage.setItem('poro', JSON.stringify(porosi));
+}
+
+// ═══════════════════════════════════════════════════════════
+// STATUS SERVERAVE
+// ═══════════════════════════════════════════════════════════
+async function kontrollo() {
+  // Java
+  try {
+    const r = await fetch(`${JAVA}/api/produktet/health`, {signal: AbortSignal.timeout(1500)});
+    if (r.ok) { setDot('dj','tj','on','✓ Online'); }
+    else { setDot('dj','tj','off','✗ Error'); }
+  } catch { setDot('dj','tj','demo','⚡ Demo'); }
+
+  // PHP
+  try {
+    const r = await fetch(`${PHP}/api/porosi/health`, {signal: AbortSignal.timeout(1500)});
+    if (r.ok) { setDot('dp','tp','on','✓ Online'); }
+    else { setDot('dp','tp','off','✗ Error'); }
+  } catch { setDot('dp','tp','demo','⚡ Demo'); }
+}
+
+function setDot(di, ti, cls, txt) {
+  document.getElementById(di).className = 'dot ' + cls;
+  document.getElementById(ti).textContent = txt;
+}
+
+// ═══════════════════════════════════════════════════════════
+// NAVIGIM
+// ═══════════════════════════════════════════════════════════
+let gjProd=[], gjPoro=[];
+
+function shfaqPanel(id, el) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('aktiv'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('ak'));
+  document.getElementById(id).classList.add('aktiv');
+  el.classList.add('ak');
+}
+
+// ═══════════════════════════════════════════════════════════
+// JAVA — PRODUKTE (real ose demo)
+// ═══════════════════════════════════════════════════════════
+async function ngarkoProdukte() {
+  document.getElementById('tp-tbl').innerHTML = '<div class="load"><div class="spin"></div><br>Duke ngarkuar produktet...</div>';
+  try {
+    const r = await fetch(`${JAVA}/api/produktet`, {signal: AbortSignal.timeout(2000)});
+    const d = await r.json();
+    gjProd = d.te_dhenat || [];
+  } catch {
+    gjProd = [...produktet]; // demo mode
+  }
+  shfaqProd(gjProd);
+}
+
+function shfaqProd(lista) {
+  document.getElementById('np').textContent = lista.length + ' produktë';
+  if (!lista.length) { document.getElementById('tp-tbl').innerHTML = '<div class="load">Nuk ka produkte.</div>'; return; }
+  document.getElementById('tp-tbl').innerHTML = `
+    <table>
+      <thead><tr><th>ID</th><th>Emri</th><th>Kategoria</th><th>Çmimi</th><th>Sasia</th><th>Statusi</th><th>Veprime</th></tr></thead>
+      <tbody>${lista.map(p=>`
+        <tr>
+          <td><span style="font-family:var(--mono);color:var(--muted)">#${p.id}</span></td>
+          <td><strong>${p.emri}</strong><br><small style="color:var(--muted)">${p.pershkrimi||''}</small></td>
+          <td><span class="badge bj2">${p.kategoria}</span></td>
+          <td><span class="cmimi">€${(p.cmimi||0).toFixed(2)}</span></td>
+          <td><span style="font-family:var(--mono)">${p.sasia}</span></td>
+          <td>${p.aktiv ? '<span class="badge bg2">AKTIV</span>' : '<span class="badge br2">PASIV</span>'}</td>
+          <td><button class="btn bd" onclick="fshijProd(${p.id})">🗑</button></td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+function filtroP() {
+  const k = document.getElementById('fk').value;
+  shfaqProd(k ? gjProd.filter(p=>p.kategoria===k) : gjProd);
+}
+
+async function krijoProdukt() {
+  const emri=document.getElementById('p-em').value.trim();
+  const cmimi=parseFloat(document.getElementById('p-cm').value);
+  const sasia=parseInt(document.getElementById('p-sa').value);
+  const kat=document.getElementById('p-ka').value;
+  const pe=document.getElementById('p-pe').value.trim();
+  if (!emri||isNaN(cmimi)||isNaN(sasia)) { nj('nj-pr','Plotëso të gjitha fushat e detyrueshme!','g'); return; }
+
+  try {
+    const r = await fetch(`${JAVA}/api/produktet`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({emri, pershkrimi:pe||emri, cmimi, sasia, kategoria:kat, aktiv:true}),
+      signal: AbortSignal.timeout(2000)
+    });
+    const d = await r.json();
+    if (d.sukses) { nj('nj-pr','✓ Produkti u shtua (Java server)!','s'); kliro(['p-em','p-cm','p-sa','p-pe']); ngarkoProdukte(); return; }
+  } catch {}
+
+  // Demo fallback
+  const p = {id:pid++, emri, pershkrimi:pe||emri, cmimi, sasia, kategoria:kat, aktiv:true};
+  produktet.push(p); ruajStorage();
+  nj('nj-pr','✓ Produkti u shtua (Demo)!','s');
+  kliro(['p-em','p-cm','p-sa','p-pe']); ngarkoProdukte();
+}
+
+async function fshijProd(id) {
+  if (!confirm(`Fshij produktin #${id}?`)) return;
+  try {
+    await fetch(`${JAVA}/api/produktet/${id}`, {method:'DELETE', signal:AbortSignal.timeout(2000)});
+  } catch {
+    produktet = produktet.filter(p=>p.id!==id); ruajStorage();
+  }
+  nj('nj-pr','✓ Produkti u fshi!','s'); ngarkoProdukte();
+}
+
+// ═══════════════════════════════════════════════════════════
+// PHP — POROSI (real ose demo)
+// ═══════════════════════════════════════════════════════════
+async function ngarkoPorosite() {
+  document.getElementById('po-tbl').innerHTML = '<div class="load"><div class="spin php"></div><br>Duke ngarkuar porositë...</div>';
+  try {
+    const r = await fetch(`${PHP}/api/porosi`, {signal:AbortSignal.timeout(2000)});
+    const d = await r.json();
+    gjPoro = d.te_dhenat || [];
+  } catch {
+    gjPoro = [...porosi]; // demo mode
+  }
+  shfaqPoro(gjPoro); stats(gjPoro);
+}
+
+function stats(lista) {
+  document.getElementById('s-tot').textContent = lista.length;
+  document.getElementById('s-pr').textContent  = lista.filter(p=>p.statusi==='PRITUR').length;
+  document.getElementById('s-pc').textContent  = lista.filter(p=>p.statusi==='DUKE_U_PROCESUAR').length;
+  document.getElementById('s-dg').textContent  = lista.filter(p=>p.statusi==='DERGUAR').length;
+  document.getElementById('s-pf').textContent  = lista.filter(p=>p.statusi==='PERFUNDUAR').length;
+}
+
+function shfaqPoro(lista) {
+  document.getElementById('npo').textContent = lista.length + ' porosi';
+  if (!lista.length) { document.getElementById('po-tbl').innerHTML = '<div class="load">Nuk ka porosi.</div>'; return; }
+  document.getElementById('po-tbl').innerHTML = `
+    <table>
+      <thead><tr><th>ID</th><th>Klienti</th><th>Artikujt</th><th>Totali</th><th>Statusi</th><th>Krijuar</th><th>Veprime</th></tr></thead>
+      <tbody>${lista.map(o=>`
+        <tr>
+          <td><span style="font-family:var(--mono);color:var(--muted)">#${o.id}</span></td>
+          <td><strong>${o.klienti_emri}</strong><br><small style="color:var(--muted)">${o.klienti_email}</small></td>
+          <td><span style="font-family:var(--mono);font-size:.76rem">${o.artikujt?.length||0} art.</span></td>
+          <td><span class="totali">€${(o.totali||0).toFixed(2)}</span></td>
+          <td><span class="st-${o.statusi}">${o.statusi}</span></td>
+          <td><small style="color:var(--muted);font-family:var(--mono)">${(o.krijuar_ne||'').substring(0,10)}</small></td>
+          <td style="display:flex;gap:.35rem;flex-wrap:wrap">
+            <button class="btn bsm" style="background:rgba(99,102,241,.18);color:var(--php);border:none" onclick="hapoMod(${o.id},'${o.statusi}')">✏ Status</button>
+            <button class="btn bd" onclick="fshijPoro(${o.id})">🗑</button>
+          </td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+function filtroO() {
+  const s = document.getElementById('fs').value;
+  shfaqPoro(s ? gjPoro.filter(p=>p.statusi===s) : gjPoro);
+}
+
+function shtoArt() {
+  const k = document.getElementById('art-kont');
+  const d = document.createElement('div'); d.className='art-row';
+  d.innerHTML=`<div><label>Emri</label><input placeholder="Produkt..."/></div>
+    <div><label>Çmimi €</label><input type="number" placeholder="0.00" oninput="llogarit()"/></div>
+    <div><label>Sasia</label><input type="number" value="1" min="1" oninput="llogarit()"/></div>
+    <button class="btn bd" onclick="heqArt(this)">✕</button>`;
+  k.appendChild(d);
+}
+
+function heqArt(btn) {
+  const rs = document.querySelectorAll('.art-row');
+  if (rs.length>1) { btn.closest('.art-row').remove(); llogarit(); }
+}
+
+function llogarit() {
+  let t=0;
+  document.querySelectorAll('.art-row').forEach(r=>{
+    const ins=r.querySelectorAll('input');
+    t+=(parseFloat(ins[1]?.value)||0)*(parseInt(ins[2]?.value)||1);
+  });
+  document.getElementById('totali').textContent=`Total: €${t.toFixed(2)}`;
+}
+
+async function krijoPorosia() {
+  const emri=document.getElementById('o-em').value.trim();
+  const email=document.getElementById('o-ml').value.trim();
+  const adresa=document.getElementById('o-ad').value.trim();
+  if (!emri||!email||!adresa) { nj('nj-po','Plotëso të gjitha fushat!','g'); return; }
+  const artikujt=[];
+  document.querySelectorAll('.art-row').forEach(r=>{
+    const ins=r.querySelectorAll('input');
+    const aemri=ins[0]?.value.trim(), cmimi=parseFloat(ins[1]?.value), sasia=parseInt(ins[2]?.value)||1;
+    if (aemri&&!isNaN(cmimi)) artikujt.push({produkt_id:0,emri:aemri,sasia,cmimi});
+  });
+  if (!artikujt.length) { nj('nj-po','Shto të paktën një artikull!','g'); return; }
+  const totali = artikujt.reduce((s,a)=>s+a.cmimi*a.sasia,0);
+
+  try {
+    const r = await fetch(`${PHP}/api/porosi`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({klienti_emri:emri,klienti_email:email,adresa_dergimit:adresa,artikujt}),
+      signal: AbortSignal.timeout(2000)
+    });
+    const d = await r.json();
+    if (d.sukses) { nj('nj-po','✓ Porosia u krijua (PHP server)!','s'); kliro(['o-em','o-ml','o-ad']); ngarkoPorosite(); return; }
+  } catch {}
+
+  // Demo fallback
+  const o = {id:oid++, klienti_emri:emri, klienti_email:email, artikujt, totali,
+              statusi:'PRITUR', adresa_dergimit:adresa, krijuar_ne:new Date().toISOString().substring(0,10)};
+  porosi.push(o); ruajStorage();
+  nj('nj-po','✓ Porosia u krijua (Demo)!','s');
+  kliro(['o-em','o-ml','o-ad']); ngarkoPorosite();
+}
+
+function hapoMod(id, st) {
+  document.getElementById('mod-id').value=id;
+  document.getElementById('mod-val').value=st;
+  document.getElementById('mod-st').classList.add('open');
+}
+function mbylle() { document.getElementById('mod-st').classList.remove('open'); }
+
+async function ruajStatus() {
+  const id=parseInt(document.getElementById('mod-id').value);
+  const statusi=document.getElementById('mod-val').value;
+  try {
+    const r = await fetch(`${PHP}/api/porosi/${id}`, {
+      method:'PUT', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({statusi}), signal: AbortSignal.timeout(2000)
+    });
+    const d = await r.json();
+    if (d.sukses) { mbylle(); nj('nj-po','✓ Statusi u ndryshua (PHP server)!','s'); ngarkoPorosite(); return; }
+  } catch {}
+  // Demo fallback
+  const o = porosi.find(p=>p.id===id);
+  if (o) { o.statusi=statusi; ruajStorage(); }
+  mbylle(); nj('nj-po','✓ Statusi u ndryshua (Demo)!','s'); ngarkoPorosite();
+}
+
+async function fshijPoro(id) {
+  if (!confirm(`Fshij porosinë #${id}?`)) return;
+  try {
+    await fetch(`${PHP}/api/porosi/${id}`, {method:'DELETE', signal:AbortSignal.timeout(2000)});
+  } catch {
+    porosi=porosi.filter(p=>p.id!==id); ruajStorage();
+  }
+  nj('nj-po','✓ Porosia u fshi!','s'); ngarkoPorosite();
+}
+
+// ═══════════════════════════════════════════════════════════
+// NDIHMESE
+// ═══════════════════════════════════════════════════════════
+function nj(id, msg, tip) {
+  const el=document.getElementById(id);
+  el.textContent=msg; el.className='nj '+tip; el.style.display='block';
+  setTimeout(()=>el.style.display='none', 4000);
+}
+function kliro(ids) { ids.forEach(i=>document.getElementById(i).value=''); }
+
+// INIT
+kontrollo();
+setInterval(kontrollo, 15000);
+ngarkoProdukte();
+ngarkoPorosite();
+</script>
+</body>
+</html>
